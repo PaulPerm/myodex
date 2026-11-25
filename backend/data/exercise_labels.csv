@@ -1,0 +1,125 @@
+name,target,source,pattern,tier,fatigue,stretch_bias
+Barbell Bench Press,chest,myodex,horizontal_push,1,2,false
+Incline Dumbbell Press,chest,myodex,horizontal_push,2,2,false
+Dumbbell Fly,chest,myodex,isolation_chest,3,1,true
+Cable Crossover,chest,myodex,isolation_chest,3,1,true
+Chest Press Machine,chest,myodex,horizontal_push,2,1,false
+Pec Deck Machine,chest,myodex,isolation_chest,3,1,false
+Push Up,chest,myodex,horizontal_push,2,1,false
+Chest Dips,chest,myodex,horizontal_push,2,2,true
+Overhead Press,front-deltoids,myodex,vertical_push,1,2,false
+Dumbbell Shoulder Press,front-deltoids,myodex,vertical_push,2,2,false
+Front Raise,front-deltoids,myodex,isolation_front-deltoids,3,1,false
+Arnold Press,front-deltoids,myodex,vertical_push,2,2,false
+Machine Shoulder Press,front-deltoids,myodex,vertical_push,2,1,false
+Pike Push Up,front-deltoids,myodex,vertical_push,2,1,false
+Rear Delt Fly,back-deltoids,myodex,isolation_back-deltoids,3,1,false
+Bent Over Lateral Raise,back-deltoids,myodex,isolation_back-deltoids,3,1,false
+Face Pull,back-deltoids,myodex,isolation_back-deltoids,3,1,false
+Reverse Pec Deck,back-deltoids,myodex,isolation_back-deltoids,3,1,false
+Skull Crushers,triceps,myodex,isolation_triceps,3,1,false
+Overhead Tricep Extension,triceps,myodex,isolation_triceps,3,1,true
+Close Grip Bench Press,triceps,myodex,horizontal_push,2,2,false
+Tricep Pushdown,triceps,myodex,isolation_triceps,3,1,false
+Cable Overhead Extension,triceps,myodex,isolation_triceps,3,1,true
+Tricep Dips,triceps,myodex,horizontal_push,2,2,true
+Diamond Push Up,triceps,myodex,horizontal_push,2,1,false
+Barbell Curl,biceps,myodex,isolation_biceps,3,1,false
+Dumbbell Curl,biceps,myodex,isolation_biceps,3,1,false
+Hammer Curl,biceps,myodex,isolation_biceps,3,1,false
+Incline Dumbbell Curl,biceps,myodex,isolation_biceps,3,1,true
+Preacher Curl,biceps,myodex,isolation_biceps,3,1,true
+Cable Curl,biceps,myodex,isolation_biceps,3,1,false
+Chin Up,biceps,myodex,vertical_pull,2,2,false
+Inverted Row,biceps,myodex,horizontal_pull,2,1,false
+Wrist Curl,forearm,myodex,isolation_forearm,3,1,false
+Reverse Wrist Curl,forearm,myodex,isolation_forearm,3,1,false
+Farmer's Carry,forearm,myodex,carry,2,2,false
+Cable Wrist Curl,forearm,myodex,isolation_forearm,3,1,false
+Pull Up,upper-back,myodex,vertical_pull,2,2,false
+Barbell Row,upper-back,myodex,horizontal_pull,1,2,false
+Dumbbell Row,upper-back,myodex,horizontal_pull,2,1,false
+Seated Cable Row,upper-back,myodex,horizontal_pull,2,1,false
+Lat Pulldown,upper-back,myodex,vertical_pull,2,1,false
+T-Bar Row,upper-back,myodex,horizontal_pull,2,2,false
+Chest Supported Row,upper-back,myodex,horizontal_pull,2,1,false
+Deadlift,lower-back,myodex,hinge,1,3,false
+Good Morning,lower-back,myodex,hinge,2,2,true
+Back Extension,lower-back,myodex,hinge,3,1,false
+Barbell Shrug,trapezius,myodex,isolation_trapezius,3,1,false
+Dumbbell Shrug,trapezius,myodex,isolation_trapezius,3,1,false
+Rack Pull,trapezius,myodex,hinge,2,3,false
+Upright Row,trapezius,myodex,isolation_trapezius,3,1,false
+Crunch,abs,myodex,core,4,1,false
+Plank,abs,myodex,core,4,1,false
+Hanging Leg Raise,abs,myodex,core,4,1,false
+Ab Wheel Rollout,abs,myodex,core,4,1,true
+Cable Crunch,abs,myodex,core,4,1,false
+Sit Up,abs,myodex,core,4,1,false
+Russian Twist,obliques,myodex,core,4,1,false
+Side Plank,obliques,myodex,core,4,1,false
+Bicycle Crunch,obliques,myodex,core,4,1,false
+Cable Wood Chop,obliques,myodex,core,4,1,false
+Dumbbell Side Bend,obliques,myodex,core,4,1,false
+Landmine Rotation,obliques,myodex,core,4,1,false
+Barbell Squat,quadriceps,myodex,squat,1,3,false
+Front Squat,quadriceps,myodex,squat,1,3,false
+Lunges,quadriceps,myodex,lunge,2,2,false
+Leg Press,quadriceps,myodex,squat,2,2,false
+Leg Extension,quadriceps,myodex,isolation_quadriceps,3,1,false
+Hack Squat,quadriceps,myodex,squat,2,2,false
+Bulgarian Split Squat,quadriceps,myodex,lunge,2,2,true
+Romanian Deadlift,hamstring,myodex,hinge,2,2,true
+Lying Leg Curl,hamstring,myodex,isolation_hamstring,3,1,false
+Seated Leg Curl,hamstring,myodex,isolation_hamstring,3,1,true
+Nordic Curl,hamstring,myodex,isolation_hamstring,3,2,true
+Glute Ham Raise,hamstring,myodex,isolation_hamstring,3,2,false
+Single Leg Deadlift,hamstring,myodex,hinge,2,1,true
+Hip Thrust,gluteal,myodex,hip_thrust,2,2,false
+Glute Bridge,gluteal,myodex,hip_thrust,3,1,false
+Cable Kickback,gluteal,myodex,isolation_gluteal,3,1,false
+Step Up,gluteal,myodex,lunge,2,1,false
+Sumo Deadlift,gluteal,myodex,hinge,1,3,false
+Smith Machine Hip Thrust,gluteal,myodex,hip_thrust,2,1,false
+Sumo Squat,adductor,myodex,squat,2,2,false
+Adductor Machine,adductor,myodex,isolation_adductor,3,1,false
+Lateral Lunge,adductor,myodex,lunge,2,1,false
+Abductor Machine,abductors,myodex,isolation_abductors,3,1,false
+Cable Hip Abduction,abductors,myodex,isolation_abductors,3,1,false
+Standing Calf Raise,calves,myodex,isolation_calves,3,1,true
+Seated Calf Raise,calves,myodex,isolation_calves,3,1,false
+Leg Press Calf Raise,calves,myodex,isolation_calves,3,1,true
+Single Leg Calf Raise,calves,myodex,isolation_calves,3,1,true
+Side Lateral Raise,front-deltoids,free-exercise-db,isolation_front-deltoids,3,1,false
+Cable Seated Lateral Raise,front-deltoids,free-exercise-db,isolation_front-deltoids,3,1,false
+Barbell Incline Bench Press - Medium Grip,chest,free-exercise-db,horizontal_push,1,2,false
+Smith Machine Incline Bench Press,chest,free-exercise-db,horizontal_push,2,1,false
+Smith Machine Bench Press,chest,free-exercise-db,horizontal_push,2,1,false
+Incline Dumbbell Flyes,chest,free-exercise-db,isolation_chest,3,1,true
+Flat Bench Cable Flyes,chest,free-exercise-db,isolation_chest,3,1,true
+Straight-Arm Pulldown,upper-back,free-exercise-db,isolation_upper-back,3,1,true
+Close-Grip Front Lat Pulldown,upper-back,free-exercise-db,vertical_pull,2,1,false
+Seated One-arm Cable Pulley Rows,upper-back,free-exercise-db,horizontal_pull,2,1,false
+Leverage Shrug,trapezius,free-exercise-db,isolation_trapezius,3,1,false
+EZ-Bar Curl,biceps,free-exercise-db,isolation_biceps,3,1,false
+Concentration Curls,biceps,free-exercise-db,isolation_biceps,3,1,false
+Spider Curl,biceps,free-exercise-db,isolation_biceps,3,1,false
+Machine Bicep Curl,biceps,free-exercise-db,isolation_biceps,3,1,false
+Triceps Pushdown - Rope Attachment,triceps,free-exercise-db,isolation_triceps,3,1,false
+Tricep Dumbbell Kickback,triceps,free-exercise-db,isolation_triceps,3,1,false
+Goblet Squat,quadriceps,free-exercise-db,squat,2,1,false
+Smith Machine Squat,quadriceps,free-exercise-db,squat,2,2,false
+Trap Bar Deadlift,quadriceps,free-exercise-db,hinge,1,3,false
+Barbell Walking Lunge,quadriceps,free-exercise-db,lunge,2,2,false
+Dumbbell Rear Lunge,quadriceps,free-exercise-db,lunge,2,1,false
+Dumbbell Lunges,quadriceps,free-exercise-db,lunge,2,1,false
+Single Leg Glute Bridge,gluteal,free-exercise-db,hip_thrust,3,1,false
+One-Arm Kettlebell Swings,hamstring,free-exercise-db,hinge,2,2,false
+Smith Machine Calf Raise,calves,free-exercise-db,isolation_calves,3,1,true
+Reverse Crunch,abs,free-exercise-db,core,4,1,false
+Decline Crunch,abs,free-exercise-db,core,4,1,false
+Dead Bug,abs,free-exercise-db,core,4,1,false
+Pallof Press,abs,free-exercise-db,core,4,1,false
+Bayesian Cable Curl,biceps,new,isolation_biceps,3,1,true
+Low-to-High Cable Fly,chest,new,isolation_chest,3,1,false
+Machine Lateral Raise,front-deltoids,new,isolation_front-deltoids,3,1,false

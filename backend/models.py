@@ -5,6 +5,7 @@ from decimal import Decimal
 from db import Base
 from datetime import datetime
 
+
 class Muscle(Base):
     __tablename__ = "muscles"
 
@@ -34,7 +35,7 @@ class Exercise(Base):
     pattern: Mapped[str | None] = mapped_column(String(30))
     tier: Mapped[int | None] = mapped_column(SmallInteger)
     fatigue: Mapped[int | None] = mapped_column(SmallInteger)
-
+    stretch_bias: Mapped[bool | None] = mapped_column(Boolean)
 class GoalPreset(Base):
     __tablename__ = "goal_presets"
 

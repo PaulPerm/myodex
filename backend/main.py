@@ -15,6 +15,7 @@ from auth import router as auth_router
 from saved_workouts import router as saved_workouts_router
 from sessions import router as sessions_router
 from import_exercises import import_free_exercise_db
+from labels import apply_labels
 
 CURATED = "myodex"  # source tag for the hand-picked 112
 
@@ -23,6 +24,7 @@ CURATED = "myodex"  # source tag for the hand-picked 112
 async def lifespan(app):
     seed_if_empty()  # runs once on startup
     import_free_exercise_db()
+    apply_labels()
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -51,10 +53,14 @@ def exercise_dict(e: Exercise, full: bool = False):
         "secondary": list(e.secondary),
         "equipment": e.equipment,
         "mechanic": e.mechanic,
-        "curated": e.source == CURATED,
+        "curated": e.tier is not None,
+        "pattern": e.pattern,
+        "tier": e.tier,
     }
     if full:  # heavy fields only on the single-exercise endpoint
         d["force"] = e.force
+        d["fatigue"] = e.fatigue
+        d["stretch_bias"] = e.stretch_bias
         d["instructions"] = list(e.instructions or [])
         d["images"] = list(e.images or [])
     return d
@@ -70,10 +76,10 @@ def get_preset(db: Session, goal: str):
 
 
 def base_query(curated_only: bool):
-    # curated exercises first, then the rest
-    q = select(Exercise).order_by(Exercise.source != CURATED, Exercise.id)
+    # labelled (generator) exercises first, then the rest
+    q = select(Exercise).order_by(Exercise.tier.is_(None), Exercise.id)
     if curated_only:
-        q = q.where(Exercise.source == CURATED)
+        q = q.where(Exercise.tier.isnot(None))
     return q
 
 
