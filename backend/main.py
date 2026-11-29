@@ -5,8 +5,9 @@ from typing import List
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, any_
 from sqlalchemy.orm import Session
+from generator import generate
 
 from db import get_db
 from models import Muscle, Exercise, GoalPreset
@@ -107,23 +108,43 @@ class WorkoutRequest(BaseModel):
     muscles: List[str] = Field(min_length=1)
     goal: str = "hypertrophy"
     categories: List[str] = []  # empty = any equipment
-    exercises_per_muscle: int = Field(default=2, ge=1, le=5)
+    experience: str = "intermediate"
+    time_budget_min: int = Field(default=60, ge=0, le=180)
+    priority_muscle: str | None = None
+    exercises_per_muscle: int = Field(default=2, ge=1, le=5)  # old clients, ignored
+
+
+
+
+def generator_pool(db: Session):
+    rows = db.scalars(select(Exercise).where(Exercise.tier.isnot(None)))
+    return [exercise_dict(e) | {"fatigue": e.fatigue, "stretch_bias": e.stretch_bias} for e in rows]
 
 
 @app.post("/workouts/generate")
 def generate_workout(req: WorkoutRequest, db: Session = Depends(get_db)):
-    preset = get_preset(db, req.goal)
-    used = set()
-    blocks = []
+    result = generate(
+        generator_pool(db),
+        req.muscles,
+        goal=req.goal,
+        categories=req.categories,
+        experience=req.experience,
+        time_budget_min=req.time_budget_min,
+        priority_muscle=req.priority_muscle,
+    )
 
-    for muscle in req.muscles:
-        pool = filter_pool(db, muscle, req.categories, used)
-        picks = random.sample(pool, min(req.exercises_per_muscle, len(pool)))
-        picks.sort(key=lambda e: len(e["secondary"]), reverse=True)  # compounds first
-        used.update(e["name"] for e in picks)
-        blocks.append({"muscle": muscle, "exercises": picks})
+    # grouped by muscle so the current builder keeps working
+    groups = {m.lower(): [] for m in req.muscles}
+    for e in result["exercises"]:
+        groups.setdefault(e["for_muscle"], []).append(e)
 
-    return {"goal": req.goal, "preset": preset, "blocks": blocks}
+    return {
+        "goal": req.goal,
+        "preset": get_preset(db, req.goal),
+        "est_minutes": result["est_minutes"],
+        "exercises": result["exercises"],  # ordered, with per-exercise sets/reps/rest
+        "blocks": [{"muscle": m, "exercises": ex} for m, ex in groups.items()],
+    }
 
 
 class SwapRequest(BaseModel):
