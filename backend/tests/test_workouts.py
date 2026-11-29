@@ -71,7 +71,11 @@ def test_swap_respects_category():
 
 
 def test_swap_404_when_exhausted():
-    machines = ["Cable Crossover", "Chest Press Machine", "Pec Deck Machine"]
+    machines = [
+        "Cable Crossover", "Chest Press Machine", "Pec Deck Machine",
+        "Smith Machine Bench Press", "Smith Machine Incline Bench Press",
+        "Flat Bench Cable Flyes", "Low-to-High Cable Fly",
+    ]
     res = swap(muscle="chest", categories=["machine"], exclude=machines)
     assert res.status_code == 404
 
