@@ -147,7 +147,7 @@ export default function ExerciseMap() {
                 <div>
                   <p className={sectionLabel}>Also works {muscleLabel}</p>
                   {data.secondary.map(ex => (
-                    <ExerciseCard key={ex.id} exercise={ex} onClick={setSelectedExercise} />
+                    <ExerciseCard key={ex.id} exercise={ex} onClick={openExercise} />
                   ))}
                 </div>
               )}
