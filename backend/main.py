@@ -9,6 +9,7 @@ from sqlalchemy import select, any_
 from sqlalchemy.orm import Session
 from generator import generate
 
+
 from db import get_db
 from models import Muscle, Exercise, GoalPreset
 from seed import seed_if_empty
@@ -17,6 +18,7 @@ from saved_workouts import router as saved_workouts_router
 from sessions import router as sessions_router
 from import_exercises import import_free_exercise_db
 from labels import apply_labels
+from media import apply_media
 
 CURATED = "myodex"  # source tag for the hand-picked 112
 
@@ -26,6 +28,7 @@ async def lifespan(app):
     seed_if_empty()  # runs once on startup
     import_free_exercise_db()
     apply_labels()
+    apply_media()
     yield
 
 app = FastAPI(lifespan=lifespan)
