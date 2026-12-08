@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { apiFetch } from '../api'
+import { suggestFor } from '../utils/progression'
 
 const DRAFT_KEY = 'myodex.activeSession.v2'
 const UNIT_KEY  = 'myodex.unit'
@@ -32,6 +33,8 @@ const emptySet = () => ({ weight: '', reps: '', done: false, invalid: false })
 // What to show as the grey placeholder for a set: last time's numbers,
 // falling back to the workout's rep target (e.g. "8-12").
 export function hintFor(ex, setIndex, unit, repsHint) {
+  const s = suggestFor(ex, unit, repsHint)
+  if (s) return { w: s.w, r: s.r }
   const p = ex.prev[setIndex] ?? ex.prev[ex.prev.length - 1]
   return {
     w: p && p.kg != null ? round1(fromKg(p.kg, unit)) : '',

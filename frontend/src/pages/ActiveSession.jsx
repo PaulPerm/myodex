@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Check, Plus, Search, X } from 'lucide-react'
 import { useSession, hintFor, REST_SECONDS } from '../context/SessionContext'
 import { API_URL } from '../api'
+import { suggestFor } from '../utils/progression'
 import SwipeRow, { ConfirmDialog } from '../components/SwipeRow'
+import { Check, Plus, Search, X, TrendingUp } from 'lucide-react'
 
 const fmt = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 
@@ -165,6 +167,7 @@ export default function ActiveSession() {
           {draft.exercises.map((ex, ei) => {
             const open = draft.open === ei
             const complete = ex.sets.length > 0 && ex.sets.every(s => s.done)
+            const tip = complete ? null : suggestFor(ex, unit, draft.repsHint)
             return (
               <div
                 key={`${ex.exercise_id}-${ei}`}
@@ -183,8 +186,16 @@ export default function ActiveSession() {
                     onClick={() => change(d => { d.open = open ? -1 : ei })}
                     className="w-full min-h-14 px-4 py-3 flex items-center justify-between gap-3 text-left"
                   >
-                    <span className={`${open ? 'text-[18px] font-bold' : 'text-[16px] font-semibold'} text-label`}>
-                      {ex.name}
+                    <span className="min-w-0">
+                      <span className={`block ${open ? 'text-[18px] font-bold' : 'text-[16px] font-semibold'} text-label`}>
+                        {ex.name}
+                      </span>
+                      {tip && (
+                        <span className={`flex items-center gap-1 text-[13px] mt-0.5 ${tip.kind === 'up' ? 'text-accent font-semibold' : 'text-label-2'}`}>
+                          {tip.kind === 'up' && <TrendingUp size={14} strokeWidth={2.5} className="shrink-0" />}
+                          {tip.text}
+                        </span>
+                      )}
                     </span>
                     {complete && (
                       <span className="w-7 h-7 shrink-0 rounded-full bg-success flex items-center justify-center text-on-success" aria-label="Exercise complete">
