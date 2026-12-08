@@ -5,7 +5,7 @@ import { useSession } from '../context/SessionContext'
 import { apiFetch } from '../api'
 import SwipeRow from '../components/SwipeRow'
 
-export default function Train({ onBuild, onSignIn }) {
+export default function Train({ onBuild, onSignIn, highlightId = null }) {
   const { user } = useAuth()
   const { draft, start, setExpanded } = useSession()
   const [saved, setSaved]     = useState([])
@@ -98,7 +98,12 @@ export default function Train({ onBuild, onSignIn }) {
                 confirmTitle="Delete workout?"
                 confirmText={`${w.name} will be removed from My workouts.`}
               >
-                <div className="flex items-center justify-between gap-3 pl-4 pr-3 py-3">
+                <div
+                  ref={w.id === highlightId ? el => el?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : undefined}
+                  className={`flex items-center justify-between gap-3 pl-4 pr-3 py-3 transition-colors duration-1000 ${
+                    w.id === highlightId ? 'animate-[flash_2s_ease-out]' : ''
+                  }`}
+                >
                   <div className="min-w-0">
                     <p className="text-[17px] font-semibold text-label truncate">{w.name}</p>
                     <p className="text-[13px] text-label-2 mt-0.5">

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Map, Dumbbell, ClipboardList, LogOut, ChevronUp, Sun, Moon } from 'lucide-react'
+import { Map, Dumbbell, ClipboardList, LogOut, ChevronUp, Sun, Moon, Check } from 'lucide-react'
 import ExerciseMap from './pages/ExerciseMap'
 import WorkoutBuilder from './pages/WorkoutBuilder'
 import Train from './pages/Train'
@@ -127,12 +127,28 @@ export default function App() {
   const [page, setPage]         = useState('train')
   const [building, setBuilding] = useState(false)
   const [showAuth, setShowAuth] = useState(false)
+  const [toast, setToast]       = useState(null)
+  const [highlight, setHighlight] = useState(null) // saved workout to flash in My workouts
   const { user, logout } = useAuth()
   const { draft, expanded, summary, clearSummary } = useSession()
 
   const go = key => { setPage(key); setBuilding(false) }
   const signIn = () => setShowAuth(true)
   const showBar = draft && !expanded && !summary
+  
+  // hide the toast after a moment
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => { setToast(null); setHighlight(null) }, 2500)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  function onSaved(w) {
+    setBuilding(false)
+    setHighlight(w.id)
+    setToast(`Saved "${w.name}"`)
+    window.scrollTo({ top: 0 })
+  }
 
   return (
     <div className={`min-h-screen bg-bg text-label ${
@@ -171,11 +187,12 @@ export default function App() {
       </header>
 
       <main className="max-w-5xl mx-auto">
-        {page === 'train' && !building && <Train onBuild={() => setBuilding(true)} onSignIn={signIn} />}
+        {page === 'train' && !building && <Train onBuild={() => setBuilding(true)} onSignIn={signIn} highlightId={highlight} />}
         {page === 'train' && building && (
           <WorkoutBuilder
             onBack={() => setBuilding(false)}
             onStarted={() => setBuilding(false)}
+            onSaved={onSaved}
             onSignIn={signIn}
           />
         )}
@@ -205,7 +222,16 @@ export default function App() {
       {/* Full-screen layers */}
       {draft && expanded && !summary && <ActiveSession />}
       {summary && <Summary onSignIn={signIn} onDone={() => { clearSummary(); go('history') }} />}
-
+      {toast && (
+        <div
+          role="status"
+          className="fixed inset-x-0 z-[60] flex justify-center px-4 pointer-events-none bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6"
+        >
+          <span className="flex items-center gap-2 h-11 px-4 rounded-full bg-label text-bg text-[15px] font-semibold shadow-xl">
+            <Check size={16} strokeWidth={2.5} /> {toast}
+          </span>
+        </div>
+      )}
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
     </div>
   )

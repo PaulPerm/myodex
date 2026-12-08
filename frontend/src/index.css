@@ -106,3 +106,9 @@ body {
   color: var(--label-3);
   opacity: 1;
 }
+
+/* briefly tints a just-saved workout in My workouts */
+@keyframes flash {
+  0%, 40% { background-color: color-mix(in srgb, var(--accent-fill) 25%, transparent); }
+  100%    { background-color: transparent; }
+}

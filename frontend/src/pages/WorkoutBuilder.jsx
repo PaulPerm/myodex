@@ -1,8 +1,11 @@
 import { useState, useRef } from 'react'
-import ExerciseCard from '../components/ExerciseCard'
 import MusclePanel from '../components/MusclePanel'
+import SwipeRow, { ConfirmDialog } from '../components/SwipeRow'
 import { normalizeMuscle, formatMuscle, toMapMuscles } from '../utils/muscles'
-import { ChevronLeft, ChevronRight, Search, X, Flame } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Search, X, Flame, GripVertical, Trash2 } from 'lucide-react'
+import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { SortableContext, useSortable, arrayMove, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { useAuth } from '../context/AuthContext'
 import { useSession } from '../context/SessionContext'
 import { apiFetch, API_URL } from '../api'
@@ -28,26 +31,32 @@ const segment = active =>
 
 const sectionLabel = 'text-[13px] uppercase tracking-wide text-label-3 px-1 mb-2'
 
-const roundBtn = 'w-11 h-11 shrink-0 rounded-full bg-surface flex items-center justify-center text-accent active:bg-surface-2 disabled:opacity-30 disabled:cursor-not-allowed'
+const roundBtn = 'w-10 h-10 shrink-0 rounded-full bg-surface-2 flex items-center justify-center text-accent disabled:opacity-30 disabled:cursor-not-allowed'
 
 const fmtRest = s => (s < 120 ? `${s}s` : `${Math.round((s / 60) * 2) / 2} min`)
 const fmtReps = r => String(r).replace('-', '–')
 
-// Keep the slot's prescription when the exercise in it changes.
+// same estimate the backend uses: ~40s per set + rest, +5 min warm-up on main lifts
+const estMinutes = items =>
+  Math.round(items.reduce((t, e) => t + e.sets * (40 + e.rest_sec) + (e.warmup?.length ? 300 : 0), 0) / 60)
+
+let nextUid = 1
+
+// Keep the slot's prescription (and its drag id) when the exercise in it changes.
 const intoSlot = (slot, ex) => ({
   ...ex,
+  uid: slot.uid,
   for_muscle: slot.for_muscle,
   sets: slot.sets,
   reps: slot.reps,
   rir: slot.rir,
   rest_sec: slot.rest_sec,
   warmup: slot.warmup,
-  order: slot.order,
   tier: slot.tier,
   pattern: ex.pattern ?? slot.pattern,
 })
 
-export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
+export default function WorkoutBuilder({ onBack, onStarted, onSaved, onSignIn }) {
   const { user } = useAuth()
   const { draft, start, setExpanded } = useSession()
   const [view, setView]               = useState('anterior')
@@ -61,15 +70,26 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
   const [error, setError]             = useState(null)
   const [pools, setPools]             = useState({})     // muscle -> its exercises
   const [allExercises, setAll]        = useState(null)   // for search
-  const [searchIdx, setSearchIdx]     = useState(null)   // slot being searched
+  const [openUid, setOpenUid]         = useState(null)   // expanded card
+  const [searching, setSearching]     = useState(false)
   const [query, setQuery]             = useState('')
   const [workoutName, setWorkoutName] = useState('')
   const [saving, setSaving]           = useState(false)
-  const [saveMsg, setSaveMsg]         = useState(null)
+  const [saveError, setSaveError]     = useState(null)
   const resultsRef = useRef(null)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
   const focus = selected.includes(priority) ? priority : null
   const items = workout?.exercises || []
+
+  // isolation dragged above a main lift for the same muscle
+  const outOfOrder = items.some((a, i) =>
+    a.tier >= 3 && items.slice(i + 1).some(b => b.tier === 1 && b.for_muscle === a.for_muscle)
+  )
 
   function toggleMuscle(muscleData) {
     const slug = normalizeMuscle(muscleData.muscle)
@@ -93,8 +113,8 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
   async function generate() {
     setLoading(true)
     setError(null)
-    setSaveMsg(null)
-    setSearchIdx(null)
+    setSaveError(null)
+    setOpenUid(null)
     try {
       const res = await fetch(`${API_URL}/workouts/generate`, {
         method: 'POST',
@@ -110,8 +130,9 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
       })
       if (!res.ok) throw new Error()
       const data = await res.json()
+      data.exercises = (data.exercises || []).map(e => ({ ...e, uid: nextUid++ }))
       setWorkout(data)
-      loadPools([...new Set((data.exercises || []).map(e => e.for_muscle))])
+      loadPools([...new Set(data.exercises.map(e => e.for_muscle))])
       setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
     } catch {
       setError('Could not build the workout. Is the backend running?')
@@ -120,19 +141,30 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
     }
   }
 
-  function replaceExercise(idx, replacement) {
-    setSaveMsg(null)
-    setWorkout(prev => ({
-      ...prev,
-      exercises: prev.exercises.map((e, i) => (i === idx ? intoSlot(e, replacement) : e)),
-    }))
+  const setItems = fn => setWorkout(prev => ({ ...prev, exercises: fn(prev.exercises) }))
+
+  function replaceExercise(uid, replacement) {
+    setItems(list => list.map(e => (e.uid === uid ? intoSlot(e, replacement) : e)))
   }
 
-  // What this slot can cycle through: same movement pattern and a similar tier,
+  function removeExercise(uid) {
+    setItems(list => list.filter(e => e.uid !== uid))
+    if (openUid === uid) setOpenUid(null)
+  }
+
+  function onDragEnd({ active, over }) {
+    if (!over || active.id === over.id) return
+    setItems(list => {
+      const from = list.findIndex(e => e.uid === active.id)
+      const to = list.findIndex(e => e.uid === over.id)
+      return arrayMove(list, from, to)
+    })
+  }
+
+  // What a slot can cycle through: same movement pattern and a similar tier,
   // so a squat slot never turns into a leg extension.
-  function optionsFor(idx) {
-    const slot = items[idx]
-    const usedElsewhere = new Set(items.filter((_, i) => i !== idx).map(e => e.id))
+  function optionsFor(slot) {
+    const usedElsewhere = new Set(items.filter(e => e.uid !== slot.uid).map(e => e.id))
     const pool = (pools[slot.for_muscle] || []).filter(e => !usedElsewhere.has(e.id))
     const near = e => e.tier != null && Math.abs(e.tier - slot.tier) <= 1
     let opts = pool.filter(e => e.pattern === slot.pattern && near(e))
@@ -141,16 +173,21 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
     return opts
   }
 
-  function step(idx, dir) {
-    const opts = optionsFor(idx)
+  function step(slot, dir) {
+    const opts = optionsFor(slot)
     if (opts.length < 2) return
-    const cur = opts.findIndex(e => e.id === items[idx].id)
-    replaceExercise(idx, opts[(cur + dir + opts.length) % opts.length])
+    const cur = opts.findIndex(e => e.id === slot.id)
+    replaceExercise(slot.uid, opts[(cur + dir + opts.length) % opts.length])
   }
 
-  async function openSearch(idx) {
-    if (searchIdx === idx) return setSearchIdx(null)
-    setSearchIdx(idx)
+  function toggleCard(uid) {
+    setOpenUid(openUid === uid ? null : uid)
+    setSearching(false)
+    setQuery('')
+  }
+
+  async function openSearch() {
+    setSearching(s => !s)
     setQuery('')
     if (!allExercises) {
       try {
@@ -162,13 +199,12 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
     }
   }
 
-  function searchResults(idx) {
+  function searchResults(slot) {
     const used = new Set(items.map(e => e.id))
-    const muscle = items[idx].for_muscle
     const q = query.trim().toLowerCase()
     return (allExercises || [])
       .filter(e => !used.has(e.id) && (!q || e.name.toLowerCase().includes(q)))
-      .sort((a, b) => (b.target === muscle) - (a.target === muscle)) // this muscle first
+      .sort((a, b) => (b.target === slot.for_muscle) - (a.target === slot.for_muscle)) // this muscle first
       .slice(0, 8)
   }
 
@@ -188,9 +224,9 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
 
   async function saveWorkout() {
     setSaving(true)
-    setSaveMsg(null)
+    setSaveError(null)
     try {
-      await apiFetch('/saved-workouts', {
+      const saved = await apiFetch('/saved-workouts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -200,10 +236,9 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
           blocks: [{ muscle: 'all', exercises: items.map(slim) }],
         }),
       })
-      setSaveMsg({ ok: true, text: 'Saved to My workouts' })
+      onSaved(saved)
     } catch (err) {
-      setSaveMsg({ ok: false, text: err.message })
-    } finally {
+      setSaveError(err.message)
       setSaving(false)
     }
   }
@@ -313,93 +348,49 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
       {workout && (
         <section ref={resultsRef} className="scroll-mt-16 flex flex-col">
           <h2 className="text-[22px] font-bold tracking-tight text-label px-1">Your workout</h2>
-          <p className="text-[15px] text-label-2 px-1 mb-4">
-            {items.length} exercises · ~{workout.est_minutes} min
+          <p className="text-[15px] text-label-2 px-1 mb-1">
+            {items.length} exercises · ~{estMinutes(items)} min
+          </p>
+          <p className="text-[13px] text-label-3 px-1 mb-4">
+            Tap to swap · drag <GripVertical size={12} className="inline -mt-0.5" /> to reorder · swipe left to remove
           </p>
 
-          {items.length === 0 && (
-            <p className="text-[15px] text-label-3 px-1">No exercises found. Try other muscles or equipment.</p>
+          {outOfOrder && (
+            <p className="text-[13px] text-label-2 px-4 py-2 mb-3 rounded-xl bg-surface-2">
+              Heavy compounds usually go first, before isolations for the same muscle.
+            </p>
           )}
 
-          {items.map((ex, i) => {
-            const opts = pools[ex.for_muscle] ? optionsFor(i) : [ex]
-            const pos = opts.findIndex(e => e.id === ex.id) + 1
-            const canStep = opts.length > 1
-            return (
-              <div key={`${ex.order}-${i}`} className="mb-3">
-                <div className="flex items-baseline justify-between px-1 mb-1">
-                  <span className="text-[13px] uppercase tracking-wide text-label-3">
-                    {i + 1} · {formatMuscle(ex.for_muscle)}
-                  </span>
-                  <span className="text-[13px] text-label-2 tabular-nums">
-                    {ex.sets} × {fmtReps(ex.reps)} · {fmtRest(ex.rest_sec)} rest
-                  </span>
-                </div>
+          {items.length === 0 && (
+            <p className="text-[15px] text-label-3 px-1">No exercises. Rebuild or try other muscles.</p>
+          )}
 
-                <div className="flex items-center gap-2">
-                  <button onClick={() => step(i, -1)} disabled={!canStep} className={roundBtn} aria-label="Previous exercise">
-                    <ChevronLeft size={20} />
-                  </button>
-                  <div className="flex-1 min-w-0 [&>button]:mb-0">
-                    <ExerciseCard exercise={ex} onClick={() => openSearch(i)} />
-                  </div>
-                  <button onClick={() => step(i, 1)} disabled={!canStep} className={roundBtn} aria-label="Next exercise">
-                    <ChevronRight size={20} />
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-center gap-3 h-8">
-                  {ex.warmup?.length > 0 && (
-                    <span className="flex items-center gap-1 text-[13px] text-label-3"><Flame size={13} /> Warm up first</span>
-                  )}
-                  {canStep && <span className="text-[13px] text-label-3 tabular-nums">{pos} of {opts.length}</span>}
-                  <button onClick={() => openSearch(i)} className="h-8 flex items-center gap-1 text-[13px] text-accent">
-                    <Search size={13} /> Search
-                  </button>
-                </div>
-
-                {searchIdx === i && (
-                  <div className="rounded-2xl bg-surface p-3 mb-3">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="flex-1 min-w-0 h-10 rounded-xl bg-surface-2 flex items-center gap-2 px-3">
-                        <Search size={16} className="text-label-3 shrink-0" />
-                        <input
-                          autoFocus
-                          value={query}
-                          onChange={e => setQuery(e.target.value)}
-                          placeholder="Search any exercise"
-                          className="flex-1 min-w-0 bg-transparent text-[17px] text-label outline-none"
-                        />
-                      </div>
-                      <button onClick={() => setSearchIdx(null)} className="h-11 px-2 text-[17px] text-accent">Cancel</button>
-                    </div>
-                    {!allExercises ? (
-                      <p className="text-[15px] text-label-3 p-2">Loading...</p>
-                    ) : (
-                      <div className="flex flex-col max-h-60 overflow-y-auto divide-y divide-separator">
-                        {searchResults(i).map(r => (
-                          <button
-                            key={r.id}
-                            onClick={() => { replaceExercise(i, r); setSearchIdx(null) }}
-                            className="min-h-12 px-2 py-2 text-left active:bg-surface-2"
-                          >
-                            <span className="block text-[17px] text-label">{r.name}</span>
-                            <span className="block text-[13px] text-label-3">{formatMuscle(r.target)}</span>
-                          </button>
-                        ))}
-                        {searchResults(i).length === 0 && (
-                          <p className="text-[15px] text-label-3 p-2">No matches</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={items.map(e => e.uid)} strategy={verticalListSortingStrategy}>
+              <div className="flex flex-col gap-2">
+                {items.map(ex => (
+                  <SlotCard
+                    key={ex.uid}
+                    ex={ex}
+                    open={openUid === ex.uid}
+                    onToggle={() => toggleCard(ex.uid)}
+                    opts={pools[ex.for_muscle] ? optionsFor(ex) : [ex]}
+                    onStep={dir => step(ex, dir)}
+                    onRemove={() => removeExercise(ex.uid)}
+                    searching={searching}
+                    onSearch={openSearch}
+                    query={query}
+                    setQuery={setQuery}
+                    results={allExercises ? searchResults(ex) : null}
+                    onPick={r => { replaceExercise(ex.uid, r); setSearching(false) }}
+                  />
+                ))}
               </div>
-            )
-          })}
+            </SortableContext>
+          </DndContext>
 
           {items.length > 0 && (
-            <div className="flex flex-col gap-3 mt-2">
+            <div className="flex flex-col gap-3 mt-5">
               <button
                 onClick={startWorkout}
                 className="h-[52px] rounded-xl bg-accent-fill text-on-accent text-[17px] font-semibold active:opacity-80"
@@ -411,7 +402,7 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
                 <div className="rounded-xl bg-surface flex items-center gap-2 pl-4 pr-1.5 h-[52px]">
                   <input
                     value={workoutName}
-                    onChange={e => { setWorkoutName(e.target.value); setSaveMsg(null) }}
+                    onChange={e => { setWorkoutName(e.target.value); setSaveError(null) }}
                     placeholder={defaultName()}
                     maxLength={100}
                     aria-label="Workout name"
@@ -419,10 +410,10 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
                   />
                   <button
                     onClick={saveWorkout}
-                    disabled={saving || saveMsg?.ok}
+                    disabled={saving}
                     className="h-10 px-4 rounded-lg bg-surface-2 text-accent text-[15px] font-semibold disabled:opacity-40"
                   >
-                    {saving ? 'Saving...' : saveMsg?.ok ? 'Saved' : 'Save'}
+                    {saving ? 'Saving...' : 'Save'}
                   </button>
                 </div>
               ) : (
@@ -430,10 +421,118 @@ export default function WorkoutBuilder({ onBack, onStarted, onSignIn }) {
                   Sign in to save this workout for later
                 </button>
               )}
-              {saveMsg && !saveMsg.ok && <p className="text-[13px] text-danger px-1">{saveMsg.text}</p>}
+              {saveError && <p className="text-[13px] text-danger px-1">{saveError}</p>}
             </div>
           )}
         </section>
+      )}
+    </div>
+  )
+}
+
+function SlotCard({ ex, open, onToggle, opts, onStep, onRemove, searching, onSearch, query, setQuery, results, onPick }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id: ex.uid })
+  const [confirming, setConfirming] = useState(false)
+
+  const pos = opts.findIndex(e => e.id === ex.id) + 1
+  const canStep = opts.length > 1
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`rounded-xl overflow-hidden bg-surface ${isDragging ? 'relative z-10 shadow-xl opacity-90' : ''}`}
+    >
+      <SwipeRow
+        onDelete={onRemove}
+        confirmTitle="Remove exercise?"
+        confirmText={`${ex.name} will be removed from this workout.`}
+      >
+        <div className="flex items-center">
+          <button
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            aria-label={`Reorder ${ex.name}`}
+            className="w-10 self-stretch shrink-0 flex items-center justify-center text-label-3 cursor-grab active:cursor-grabbing touch-none"
+          >
+            <GripVertical size={18} />
+          </button>
+          <button onClick={onToggle} className="flex-1 min-w-0 min-h-16 py-3 pr-3 flex items-center gap-3 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[17px] font-semibold text-label leading-snug">{ex.name}</span>
+              <span className="block text-[13px] text-label-2 mt-0.5 tabular-nums">
+                {ex.sets} × {fmtReps(ex.reps)} · {fmtRest(ex.rest_sec)} rest
+                {ex.warmup?.length > 0 && <> · <Flame size={12} className="inline -mt-0.5" /> warm up</>}
+              </span>
+            </span>
+            <ChevronDown size={18} className={`text-label-3 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+      </SwipeRow>
+
+      {open && (
+        <div className="border-t border-separator px-3 py-3 flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <button onClick={() => onStep(-1)} disabled={!canStep} className={roundBtn} aria-label="Previous exercise">
+              <ChevronLeft size={20} />
+            </button>
+            <span className="flex-1 text-center text-[13px] text-label-2 tabular-nums">
+              {canStep ? `Swap · ${pos} of ${opts.length}` : 'No similar swaps'}
+            </span>
+            <button onClick={() => onStep(1)} disabled={!canStep} className={roundBtn} aria-label="Next exercise">
+              <ChevronRight size={20} />
+            </button>
+          </div>
+
+          <div className="flex gap-2">
+            <button onClick={onSearch} className="flex-1 h-10 rounded-lg bg-surface-2 flex items-center justify-center gap-1.5 text-[15px] text-accent">
+              <Search size={15} /> Search
+            </button>
+            <button onClick={() => setConfirming(true)} className="flex-1 h-10 rounded-lg bg-surface-2 flex items-center justify-center gap-1.5 text-[15px] text-danger">
+              <Trash2 size={15} /> Remove
+            </button>
+          </div>
+
+          {searching && (
+            <div>
+              <div className="h-10 rounded-xl bg-surface-2 flex items-center gap-2 px-3 mb-2">
+                <Search size={16} className="text-label-3 shrink-0" />
+                <input
+                  autoFocus
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Search any exercise"
+                  className="flex-1 min-w-0 bg-transparent text-[17px] text-label outline-none"
+                />
+              </div>
+              {!results ? (
+                <p className="text-[15px] text-label-3 p-2">Loading...</p>
+              ) : (
+                <div className="flex flex-col max-h-60 overflow-y-auto divide-y divide-separator">
+                  {results.map(r => (
+                    <button key={r.id} onClick={() => onPick(r)} className="min-h-12 px-2 py-2 text-left active:bg-surface-2">
+                      <span className="block text-[17px] text-label">{r.name}</span>
+                      <span className="block text-[13px] text-label-3">{formatMuscle(r.target)}</span>
+                    </button>
+                  ))}
+                  {results.length === 0 && <p className="text-[15px] text-label-3 p-2">No matches</p>}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {confirming && (
+        <ConfirmDialog
+          title="Remove exercise?"
+          text={`${ex.name} will be removed from this workout.`}
+          confirmLabel="Remove"
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => { setConfirming(false); onRemove() }}
+        />
       )}
     </div>
   )
