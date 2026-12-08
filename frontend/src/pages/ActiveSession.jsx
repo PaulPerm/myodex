@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Check, Plus, Search, X } from 'lucide-react'
 import { useSession, hintFor, REST_SECONDS } from '../context/SessionContext'
 import { API_URL } from '../api'
 import { suggestFor } from '../utils/progression'
