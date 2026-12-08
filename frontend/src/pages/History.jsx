@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { useSession, fromKg, round1 } from '../context/SessionContext'
 import { apiFetch } from '../api'
 import SwipeRow from '../components/SwipeRow'
+import Heatmap from '../components/Heatmap'
 
 export default function History({ onSignIn }) {
   const { user } = useAuth()
@@ -46,7 +47,7 @@ export default function History({ onSignIn }) {
           <ChevronRight size={18} className="text-label-3 shrink-0" />
         </button>
       )}
-
+      {user && !loading && <Heatmap history={history} />}
       {user && loading && <p className="text-[15px] text-label-3 px-1">Loading...</p>}
 
       {user && !loading && history.length === 0 && (
