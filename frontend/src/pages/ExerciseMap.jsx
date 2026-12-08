@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import ExerciseCard from '../components/ExerciseCard'
 import MusclePanel from '../components/MusclePanel'
+import ExerciseSheet from '../components/ExerciseSheet'
 import { normalizeMuscle, formatMuscle, toMapMuscles } from '../utils/muscles'
 
 const CATEGORIES = [
@@ -28,6 +29,7 @@ export default function ExerciseMap() {
   const [error, setError]                       = useState(null)
   const [view, setView]                         = useState('anterior')
   const [selectedExercise, setSelectedExercise] = useState(null)
+  const [sheetId, setSheetId]                   = useState(null)
   const listRef = useRef(null)
 
   async function handleMuscleClick(muscleData, currentGoal = goal, currentCategory = category, scroll = true) {
@@ -62,7 +64,9 @@ export default function ExerciseMap() {
   }
 
   const muscleLabel = activeMuscle ? formatMuscle(activeMuscle) : null
-
+  // tapping an exercise highlights it on the map and opens its details
+  const openExercise = ex => { setSelectedExercise(ex); setSheetId(ex.id) }
+  
   const mapData = selectedExercise
     ? [{ name: selectedExercise.name, muscles: toMapMuscles([selectedExercise.target, ...selectedExercise.secondary]) }]
     : data ? [{ name: muscleLabel, muscles: toMapMuscles([activeMuscle]) }] : []
@@ -135,7 +139,7 @@ export default function ExerciseMap() {
                 <div className="mb-6">
                   <p className={sectionLabel}>Best for {muscleLabel}</p>
                   {data.primary.map(ex => (
-                    <ExerciseCard key={ex.id} exercise={ex} onClick={setSelectedExercise} />
+                    <ExerciseCard key={ex.id} exercise={ex} onClick={openExercise} />
                   ))}
                 </div>
               )}
@@ -154,6 +158,7 @@ export default function ExerciseMap() {
           )}
         </section>
       </div>
+      {sheetId && <ExerciseSheet exerciseId={sheetId} onClose={() => setSheetId(null)} />}
     </div>
   )
 }

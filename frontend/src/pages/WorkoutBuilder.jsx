@@ -2,7 +2,8 @@ import { useState, useRef } from 'react'
 import MusclePanel from '../components/MusclePanel'
 import SwipeRow, { ConfirmDialog } from '../components/SwipeRow'
 import { normalizeMuscle, formatMuscle, toMapMuscles } from '../utils/muscles'
-import { ChevronLeft, ChevronRight, ChevronDown, Search, X, Flame, GripVertical, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Search, X, Flame, GripVertical, Trash2, Info } from 'lucide-react'
+import ExerciseSheet from '../components/ExerciseSheet'
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, useSortable, arrayMove, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -76,6 +77,7 @@ export default function WorkoutBuilder({ onBack, onStarted, onSaved, onSignIn })
   const [workoutName, setWorkoutName] = useState('')
   const [saving, setSaving]           = useState(false)
   const [saveError, setSaveError]     = useState(null)
+  const [infoId, setInfoId]           = useState(null)   // exercise whose how-to sheet is open
   const resultsRef = useRef(null)
 
   const sensors = useSensors(
@@ -377,6 +379,7 @@ export default function WorkoutBuilder({ onBack, onStarted, onSaved, onSignIn })
                     opts={pools[ex.for_muscle] ? optionsFor(ex) : [ex]}
                     onStep={dir => step(ex, dir)}
                     onRemove={() => removeExercise(ex.uid)}
+                    onInfo={() => setInfoId(ex.id)}
                     searching={searching}
                     onSearch={openSearch}
                     query={query}
@@ -426,11 +429,13 @@ export default function WorkoutBuilder({ onBack, onStarted, onSaved, onSignIn })
           )}
         </section>
       )}
+
+      {infoId && <ExerciseSheet exerciseId={infoId} onClose={() => setInfoId(null)} />}
     </div>
   )
 }
 
-function SlotCard({ ex, open, onToggle, opts, onStep, onRemove, searching, onSearch, query, setQuery, results, onPick }) {
+function SlotCard({ ex, open, onToggle, opts, onStep, onRemove, onInfo, searching, onSearch, query, setQuery, results, onPick }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: ex.uid })
   const [confirming, setConfirming] = useState(false)
@@ -489,6 +494,9 @@ function SlotCard({ ex, open, onToggle, opts, onStep, onRemove, searching, onSea
           <div className="flex gap-2">
             <button onClick={onSearch} className="flex-1 h-10 rounded-lg bg-surface-2 flex items-center justify-center gap-1.5 text-[15px] text-accent">
               <Search size={15} /> Search
+            </button>
+            <button onClick={onInfo} className="flex-1 h-10 rounded-lg bg-surface-2 flex items-center justify-center gap-1.5 text-[15px] text-accent">
+              <Info size={15} /> How to
             </button>
             <button onClick={() => setConfirming(true)} className="flex-1 h-10 rounded-lg bg-surface-2 flex items-center justify-center gap-1.5 text-[15px] text-danger">
               <Trash2 size={15} /> Remove

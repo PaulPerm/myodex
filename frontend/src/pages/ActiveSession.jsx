@@ -3,7 +3,8 @@ import { useSession, hintFor, REST_SECONDS } from '../context/SessionContext'
 import { API_URL } from '../api'
 import { suggestFor } from '../utils/progression'
 import SwipeRow, { ConfirmDialog } from '../components/SwipeRow'
-import { Check, Plus, Search, X, TrendingUp } from 'lucide-react'
+import { Check, Plus, Search, X, TrendingUp, Info } from 'lucide-react'
+import ExerciseSheet from '../components/ExerciseSheet'
 
 const fmt = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 
@@ -17,7 +18,7 @@ export default function ActiveSession() {
   const [error, setError]           = useState(null)
   const [discarding, setDiscarding] = useState(false)
   const [typing, setTyping]         = useState(false) // keyboard open: hide the rest timer
-
+  const [infoId, setInfoId]         = useState(null)  // exercise whose how-to sheet is open
   // clock for the elapsed time and rest countdown
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
@@ -260,12 +261,18 @@ export default function ActiveSession() {
                       )
                     })}
 
-                    <div className="px-4 pt-2">
+                    <div className="px-4 pt-2 flex gap-2">
                       <button
                         onClick={() => addSet(ei)}
-                        className="w-full h-11 rounded-lg bg-surface-2 flex items-center justify-center gap-1.5 text-[15px] font-semibold text-label-2 active:bg-surface-3"
+                        className="flex-1 h-11 rounded-lg bg-surface-2 flex items-center justify-center gap-1.5 text-[15px] font-semibold text-label-2 active:bg-surface-3"
                       >
                         <Plus size={16} strokeWidth={2.5} /> Add set
+                      </button>
+                      <button
+                        onClick={() => setInfoId(ex.exercise_id)}
+                        className="h-11 px-4 rounded-lg bg-surface-2 flex items-center justify-center gap-1.5 text-[15px] font-semibold text-accent active:bg-surface-3"
+                      >
+                        <Info size={16} /> How to
                       </button>
                     </div>
                   </div>
@@ -310,7 +317,7 @@ export default function ActiveSession() {
           </div>
         )}
       </div>
-
+      {infoId && <ExerciseSheet exerciseId={infoId} onClose={() => setInfoId(null)} />}
       {discarding && (
         <ConfirmDialog
           title="Discard workout?"
